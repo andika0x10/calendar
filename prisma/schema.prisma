@@ -8,92 +8,50 @@ datasource db {
   provider = "sqlite"
 }
 
-model OwnerSettings {
-  id                  String   @id @default("owner")
-  name                String   @default("Personal")
-  email               String   @default("")
-  timezone            String   @default("Asia/Jakarta")
-  weekStartsOn        Int      @default(1) // 1 = Monday, 0 = Sunday
-  use24Hour           Boolean  @default(true)
-  defaultReminderMins Int      @default(10)
-  dailyDigestEnabled  Boolean  @default(true)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+model User {
+  id                  String    @id @default(cuid())
+  fullName            String
+  username            String    @unique
+  email               String    @unique
+  passwordHash        String
+  timezone            String    @default("Asia/Jakarta")
+  defaultReminderMins Int?      @default(15)
+  dailyDigestEnabled  Boolean   @default(true)
+  sessions            Session[]
+  entries             Entry[]
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 }
 
 model Session {
   id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
-model Calendar {
-  id        String   @id @default(cuid())
-  name      String
-  color     String   @default("#09090B")
-  isVisible Boolean  @default(true)
-  isDefault Boolean  @default(false)
-  sortOrder Int      @default(0)
-  events    Event[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
+model Entry {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title               String
+  notes               String?
+  date                String   // Local start date "YYYY-MM-DD"
+  endDate             String?  // Optional inclusive end date "YYYY-MM-DD" for multi-day spans
+  startMinutes        Int?     // 0..1439 or null for all-day
+  durationMinutes     Int?     // Duration in minutes when timed
+  color               String   @default("#0D99FF")
+  isDone              Boolean  @default(false)
+  recurrence          String?  // null | "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY"
+  recurrenceEnd       String?  // Optional inclusive end date "YYYY-MM-DD"
+  completedDates      String   @default("[]")
+  remindMinutesBefore Int?     // null = no email reminder
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-model Event {
-  id            String           @id @default(cuid())
-  calendarId    String
-  title         String
-  description   String?
-  startAt       DateTime
-  endAt         DateTime
-  timezone      String           @default("Asia/Jakarta")
-  isAllDay      Boolean          @default(false)
-  rrule         String?
-  recurrenceEnd DateTime?
-  calendar      Calendar         @relation(fields: [calendarId], references: [id], onDelete: Cascade)
-  exceptions    EventException[]
-  reminders     Reminder[]
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
-
-  @@index([calendarId, startAt, endAt])
-  @@index([startAt, endAt])
-}
-
-model EventException {
-  id              String    @id @default(cuid())
-  eventId         String
-  originalStartAt DateTime
-  isCancelled     Boolean   @default(false)
-  overrideTitle   String?
-  overrideStartAt DateTime?
-  overrideEndAt   DateTime?
-  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-
-  @@index([eventId, originalStartAt])
-}
-
-model Reminder {
-  id            String    @id @default(cuid())
-  eventId       String
-  minutesBefore Int       @default(10)
-  channel       String    @default("both") // "in_app" | "email" | "both"
-  lastFiredAt   DateTime?
-  event         Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-
-  @@index([eventId])
-}
-
-model Task {
-  id            String    @id @default(cuid())
-  title         String
-  notes         String?
-  dueAt         DateTime?
-  scheduledSlot DateTime?
-  durationMins  Int       @default(30)
-  isCompleted   Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  @@index([isCompleted, dueAt])
+  @@index([userId, date])
+  @@index([userId, recurrence])
 }

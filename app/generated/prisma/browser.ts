@@ -18,37 +18,17 @@ export { Prisma }
 export * as $Enums from './enums.js'
 export * from './enums.js';
 /**
- * Model OwnerSettings
+ * Model User
  * 
  */
-export type OwnerSettings = Prisma.OwnerSettingsModel
+export type User = Prisma.UserModel
 /**
  * Model Session
  * 
  */
 export type Session = Prisma.SessionModel
 /**
- * Model Calendar
+ * Model Entry
  * 
  */
-export type Calendar = Prisma.CalendarModel
-/**
- * Model Event
- * 
- */
-export type Event = Prisma.EventModel
-/**
- * Model EventException
- * 
- */
-export type EventException = Prisma.EventExceptionModel
-/**
- * Model Reminder
- * 
- */
-export type Reminder = Prisma.ReminderModel
-/**
- * Model Task
- * 
- */
-export type Task = Prisma.TaskModel
+export type Entry = Prisma.EntryModel

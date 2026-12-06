@@ -1,15 +1,16 @@
 @import "tailwindcss" source(".");
 
 @theme {
-  --font-display: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
   --color-canvas: #ffffff;
-  --color-whisper: #fafafa;
-  --color-ink: #09090b;
-  --color-ink-body: #52525b;
-  --color-ink-ghost: #a1a1aa;
-  --color-hair: #f1f1f4;
-  --color-signal: #e11d48;
+  --color-ink: #000000;
+  --color-ink-soft: #666666;
+  --color-ink-done: #a3a3a3;
+  --color-grid: #e6e6e6;
+  --color-hover: #f7f7f7;
+  --color-playhead: #f24e1e;
 }
 
 :root {
@@ -19,20 +20,38 @@
 html,
 body {
   background-color: #ffffff;
-  color: #09090b;
+  color: #000000;
   margin: 0;
   padding: 0;
-}
-
-.font-display {
-  font-family: var(--font-display);
+  font-feature-settings: "kern" 1;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Whisper-quiet scrollbars so the white canvas stays uninterrupted */
+/* Figma-style 2px dashed keyboard focus ring */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px dashed #000000;
+  outline-offset: 2px;
+}
+
+/* Figma bounding box corner handle */
+.figma-handle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background-color: #ffffff;
+  border: 1px solid #000000;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Whisper-quiet scrollbars for uninterrupted white canvas */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -43,10 +62,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #e4e4e7;
+  background: #e0e0e0;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #999999;
 }

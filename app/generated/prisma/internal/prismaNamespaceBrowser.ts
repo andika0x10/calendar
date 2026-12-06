@@ -51,13 +51,9 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
-  OwnerSettings: 'OwnerSettings',
+  User: 'User',
   Session: 'Session',
-  Calendar: 'Calendar',
-  Event: 'Event',
-  EventException: 'EventException',
-  Reminder: 'Reminder',
-  Task: 'Task'
+  Entry: 'Entry'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -73,24 +69,25 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
-export const OwnerSettingsScalarFieldEnum = {
+export const UserScalarFieldEnum = {
   id: 'id',
-  name: 'name',
+  fullName: 'fullName',
+  username: 'username',
   email: 'email',
+  passwordHash: 'passwordHash',
   timezone: 'timezone',
-  weekStartsOn: 'weekStartsOn',
-  use24Hour: 'use24Hour',
   defaultReminderMins: 'defaultReminderMins',
   dailyDigestEnabled: 'dailyDigestEnabled',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
-export type OwnerSettingsScalarFieldEnum = (typeof OwnerSettingsScalarFieldEnum)[keyof typeof OwnerSettingsScalarFieldEnum]
+export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {
   id: 'id',
+  userId: 'userId',
   expiresAt: 'expiresAt',
   createdAt: 'createdAt'
 } as const
@@ -98,75 +95,26 @@ export const SessionScalarFieldEnum = {
 export type SessionScalarFieldEnum = (typeof SessionScalarFieldEnum)[keyof typeof SessionScalarFieldEnum]
 
 
-export const CalendarScalarFieldEnum = {
+export const EntryScalarFieldEnum = {
   id: 'id',
-  name: 'name',
-  color: 'color',
-  isVisible: 'isVisible',
-  isDefault: 'isDefault',
-  sortOrder: 'sortOrder',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type CalendarScalarFieldEnum = (typeof CalendarScalarFieldEnum)[keyof typeof CalendarScalarFieldEnum]
-
-
-export const EventScalarFieldEnum = {
-  id: 'id',
-  calendarId: 'calendarId',
-  title: 'title',
-  description: 'description',
-  startAt: 'startAt',
-  endAt: 'endAt',
-  timezone: 'timezone',
-  isAllDay: 'isAllDay',
-  rrule: 'rrule',
-  recurrenceEnd: 'recurrenceEnd',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type EventScalarFieldEnum = (typeof EventScalarFieldEnum)[keyof typeof EventScalarFieldEnum]
-
-
-export const EventExceptionScalarFieldEnum = {
-  id: 'id',
-  eventId: 'eventId',
-  originalStartAt: 'originalStartAt',
-  isCancelled: 'isCancelled',
-  overrideTitle: 'overrideTitle',
-  overrideStartAt: 'overrideStartAt',
-  overrideEndAt: 'overrideEndAt'
-} as const
-
-export type EventExceptionScalarFieldEnum = (typeof EventExceptionScalarFieldEnum)[keyof typeof EventExceptionScalarFieldEnum]
-
-
-export const ReminderScalarFieldEnum = {
-  id: 'id',
-  eventId: 'eventId',
-  minutesBefore: 'minutesBefore',
-  channel: 'channel',
-  lastFiredAt: 'lastFiredAt'
-} as const
-
-export type ReminderScalarFieldEnum = (typeof ReminderScalarFieldEnum)[keyof typeof ReminderScalarFieldEnum]
-
-
-export const TaskScalarFieldEnum = {
-  id: 'id',
+  userId: 'userId',
   title: 'title',
   notes: 'notes',
-  dueAt: 'dueAt',
-  scheduledSlot: 'scheduledSlot',
-  durationMins: 'durationMins',
-  isCompleted: 'isCompleted',
+  date: 'date',
+  endDate: 'endDate',
+  startMinutes: 'startMinutes',
+  durationMinutes: 'durationMinutes',
+  color: 'color',
+  isDone: 'isDone',
+  recurrence: 'recurrence',
+  recurrenceEnd: 'recurrenceEnd',
+  completedDates: 'completedDates',
+  remindMinutesBefore: 'remindMinutesBefore',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
-export type TaskScalarFieldEnum = (typeof TaskScalarFieldEnum)[keyof typeof TaskScalarFieldEnum]
+export type EntryScalarFieldEnum = (typeof EntryScalarFieldEnum)[keyof typeof EntryScalarFieldEnum]
 
 
 export const SortOrder = {

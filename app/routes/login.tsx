@@ -1,36 +1,52 @@
-import { Form, data, redirect } from "react-router";
+import { Form, Link, data, redirect } from "react-router";
 import { env } from "cloudflare:workers";
 import type { Route } from "./+types/login";
 import { getPrisma } from "~/lib/server/db.server";
 import {
-  createOwnerSessionCookie,
-  isPasswordAuthEnabled,
-  verifyOwnerPassword,
+  createUserSessionCookie,
+  getAuthenticatedUser,
+  verifyPassword,
 } from "~/lib/server/auth.server";
 
 export function meta() {
-  return [{ title: "Masuk — Personal Calendar" }];
+  return [{ title: "Sign in — Calendar" }];
 }
 
-export function loader() {
-  if (!isPasswordAuthEnabled(env)) {
+export async function loader({ request }: Route.LoaderArgs) {
+  const prisma = getPrisma(env.DB);
+  const user = await getAuthenticatedUser(request, prisma);
+  if (user) {
     return redirect("/week");
   }
   return {};
 }
 
 export async function action({ request }: Route.ActionArgs) {
+  const prisma = getPrisma(env.DB);
   const formData = await request.formData();
+  const identifier = String(formData.get("identifier") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
-  const valid = await verifyOwnerPassword(password, env);
 
-  if (!valid) {
-    return data({ error: "Kata sandi tidak sesuai." }, { status: 401 });
+  if (!identifier || !password) {
+    return data({ error: "Enter your username or email and password." }, { status: 400 });
   }
 
-  const prisma = getPrisma(env.DB);
-  const cookie = await createOwnerSessionCookie(prisma, request);
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [{ username: identifier }, { email: identifier }],
+    },
+  });
 
+  if (!user) {
+    return data({ error: "Invalid credentials." }, { status: 401 });
+  }
+
+  const valid = await verifyPassword(password, user.passwordHash);
+  if (!valid) {
+    return data({ error: "Invalid credentials." }, { status: 401 });
+  }
+
+  const cookie = await createUserSessionCookie(prisma, user.id, request);
   return redirect("/week", {
     headers: { "Set-Cookie": cookie },
   });
@@ -38,39 +54,74 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Login({ actionData }: Route.ComponentProps) {
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center px-6">
-      <div className="w-full max-w-sm">
-        <p className="text-xs text-[#71717A]">Personal Calendar</p>
-        <h1 className="font-display text-4xl font-semibold tracking-[-0.035em] text-[#09090B] mt-2">
-          Masuk
-        </h1>
-        <p className="text-sm text-[#52525B] mt-3">
-          Masukkan kata sandi pemilik untuk membuka kalender pribadi Anda.
-        </p>
+    <div className="min-h-screen bg-white flex items-center justify-center px-6 py-12">
+      <div className="relative w-full max-w-sm border border-[#E6E6E6] p-8 sm:p-10 bg-white">
+        <span className="figma-handle -top-[3.5px] -left-[3.5px]" />
+        <span className="figma-handle -top-[3.5px] -right-[3.5px]" />
+        <span className="figma-handle -bottom-[3.5px] -left-[3.5px]" />
+        <span className="figma-handle -bottom-[3.5px] -right-[3.5px]" />
 
-        <Form method="post" className="mt-10 space-y-5">
-          <div>
+        <h1 className="text-4xl font-semibold tracking-[-0.04em] leading-none text-black">
+          Sign in
+        </h1>
+
+        <Form method="post" className="mt-8 space-y-5">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="identifier"
+              className="block font-mono text-[11px] text-[#666666]"
+            >
+              Username or email
+            </label>
             <input
-              type="password"
-              name="password"
+              id="identifier"
+              type="text"
+              name="identifier"
               autoFocus
               required
-              placeholder="Kata sandi"
-              className="w-full py-3 text-base text-[#09090B] placeholder:text-[#D4D4D8] border-b border-[#E4E4E7] focus:outline-none focus:border-[#09090B] transition-colors"
+              autoComplete="username"
+              className="w-full py-2.5 px-3 text-sm text-black border border-[#E6E6E6] focus:border-black focus:outline-none transition-colors"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="password"
+              className="block font-mono text-[11px] text-[#666666]"
+            >
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              name="password"
+              required
+              autoComplete="current-password"
+              className="w-full py-2.5 px-3 text-sm text-black border border-[#E6E6E6] focus:border-black focus:outline-none transition-colors"
             />
           </div>
 
           {actionData?.error && (
-            <p className="text-xs text-[#E11D48]">{actionData.error}</p>
+            <p className="text-xs text-[#F24E1E]">{actionData.error}</p>
           )}
 
           <button
             type="submit"
-            className="w-full py-3 text-sm font-medium bg-[#09090B] text-white hover:bg-[#27272A] transition-colors"
+            className="w-full py-3 px-6 rounded-full text-sm font-medium bg-black text-white hover:bg-[#222222] transition-colors cursor-pointer"
           >
-            Buka kalender
+            Sign in
           </button>
         </Form>
+
+        <p className="mt-7 text-xs text-[#666666]">
+          New here?{" "}
+          <Link
+            to="/signup"
+            className="text-black font-medium underline underline-offset-4 hover:text-[#444444]"
+          >
+            Create an account
+          </Link>
+        </p>
       </div>
     </div>
   );

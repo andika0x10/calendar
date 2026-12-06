@@ -1,150 +1,276 @@
 import { Link, useOutletContext } from "react-router";
 import { env } from "cloudflare:workers";
+import { ArrowUpRight, Check } from "lucide-react";
 import type { Route } from "./+types/month";
-import { ensureOwnerBootstrap, getPrisma } from "~/lib/server/db.server";
-import { requireOwnerSession } from "~/lib/server/auth.server";
-import { loadSerializedEventsInRange } from "~/lib/server/events-query.server";
+import { getPrisma } from "~/lib/server/db.server";
+import { requireUser } from "~/lib/server/auth.server";
+import { queryOccurrencesInRange } from "~/lib/server/entries.server";
 import {
-  endOfDay,
-  formatDateKey,
-  formatTime,
-  getMonthGrid,
-  hydrateEvents,
-  isSameDay,
-  parseDateKey,
-  startOfDay,
-} from "~/lib/calendar-engine";
-import type { CalendarShellContext } from "./calendar-layout";
+  buildMonthMatrix,
+  DAY_NAMES_SHORT,
+  diffDaysKeys,
+  formatMinutes,
+  getTodayKey,
+  isValidDateKey,
+  packHorizontalSpans,
+  pad2,
+  type EntryOccurrence,
+} from "~/lib/time-matrix";
+import type { CanvasShellContext } from "./calendar-layout";
+
+const LANE_HEIGHT_PX = 30;
 
 export function meta() {
-  return [{ title: "Bulan — Personal Calendar" }];
+  return [{ title: "Month — Calendar" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
   const prisma = getPrisma(env.DB);
-  await requireOwnerSession(request, env, prisma);
-  const { settings } = await ensureOwnerBootstrap(prisma);
+  const user = await requireUser(request, prisma);
 
   const url = new URL(request.url);
-  const anchor = parseDateKey(url.searchParams.get("date"));
-  const days = getMonthGrid(anchor, settings.weekStartsOn);
+  const todayKey = getTodayKey(user.timezone);
+  const rawDate = url.searchParams.get("date");
+  const anchorKey = isValidDateKey(rawDate) ? rawDate : todayKey;
 
-  const events = await loadSerializedEventsInRange(
+  const matrix = buildMonthMatrix(anchorKey, todayKey);
+  const entries = await queryOccurrencesInRange(
     prisma,
-    startOfDay(days[0]),
-    endOfDay(days[days.length - 1]),
+    user.id,
+    matrix.rangeStartKey,
+    matrix.rangeEndKey,
   );
 
-  return { events };
+  return {
+    matrix,
+    entries,
+  };
 }
 
-const WEEKDAYS_MON = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
-const WEEKDAYS_SUN = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-
 export default function MonthView({ loaderData }: Route.ComponentProps) {
-  const ctx = useOutletContext<CalendarShellContext>();
-  const days = getMonthGrid(ctx.anchorDate, ctx.settings.weekStartsOn);
-  const events = hydrateEvents(loaderData.events);
-  const today = new Date();
-  const labels = ctx.settings.weekStartsOn === 1 ? WEEKDAYS_MON : WEEKDAYS_SUN;
+  const { matrix, entries } = loaderData;
+  const { openCreateFrame, openEditFrame, toggleEntryDone } =
+    useOutletContext<CanvasShellContext>();
 
   return (
-    <div className="h-full flex flex-col bg-white">
-      {/* Weekday labels */}
-      <div className="grid grid-cols-7 border-b border-[#EAEAEF] px-2 sm:px-4 md:px-6 py-2.5 sm:py-3 shrink-0">
-        {labels.map((label) => (
-          <div
-            key={label}
-            className="text-[11px] sm:text-xs font-medium text-[#71717A] px-1 sm:px-2"
-          >
-            <span className="sm:hidden">{label.slice(0, 3)}</span>
-            <span className="hidden sm:inline">{label}</span>
-          </div>
-        ))}
-      </div>
+    <div className="relative border border-[#E6E6E6] bg-white">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none font-mono text-[10px] text-[#BDBDBD] absolute -top-3.5 -left-2"
+      >
+        +
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none select-none font-mono text-[10px] text-[#BDBDBD] absolute -top-3.5 -right-2"
+      >
+        +
+      </span>
 
-      {/* 6-row Swiss Architectural Month Grid */}
-      <div className="flex-1 grid grid-cols-7 grid-rows-6 px-2 sm:px-4 md:px-6 pb-4">
-        {days.map((day) => {
-          const inMonth = day.getMonth() === ctx.anchorDate.getMonth();
-          const isToday = isSameDay(day, today);
-          const dateKey = formatDateKey(day);
-          const dStart = startOfDay(day).getTime();
-          const dEnd = endOfDay(day).getTime();
-          const dayEvents = events.filter(
-            (ev) =>
-              ev.startAt.getTime() <= dEnd && ev.endAt.getTime() >= dStart,
-          );
-
-          return (
-            <div
-              key={dateKey}
-              onClick={() => {
-                const start = new Date(
-                  day.getFullYear(),
-                  day.getMonth(),
-                  day.getDate(),
-                  9,
-                  0,
-                );
-                const end = new Date(start.getTime() + 60 * 60_000);
-                ctx.openCreateModal(start, end, false);
-              }}
-              className="group min-h-20 sm:min-h-28 p-1.5 sm:p-2.5 border-b border-r border-[#F1F1F4] nth-[7n]:border-r-0 hover:bg-[#FAFAFA] transition-colors cursor-pointer flex flex-col"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <Link
-                  to={`/day?date=${dateKey}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className={`inline-flex items-center justify-center font-display text-base font-semibold tabular leading-none transition-colors ${
-                    isToday
-                      ? "w-7 h-7 rounded-full bg-[#09090B] text-white"
-                      : inMonth
-                        ? "h-7 px-1 text-[#09090B] hover:text-[#52525B]"
-                        : "h-7 px-1 text-[#D4D4D8]"
-                  }`}
-                >
-                  {String(day.getDate()).padStart(2, "0")}
-                </Link>
-                <span className="hidden sm:inline text-[11px] text-[#A1A1AA] opacity-0 group-hover:opacity-100 transition-opacity">
-                  + Tambah
-                </span>
-              </div>
-
-              <div className="space-y-1 flex-1 overflow-hidden">
-                {dayEvents.slice(0, 3).map((ev) => (
-                  <button
-                    key={ev.instanceId}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      ctx.openEditModal(ev);
-                    }}
-                    className="w-full text-left flex items-center gap-1.5 px-1.5 py-0.5 rounded text-xs bg-[#FAFAFA] hover:bg-[#EAEAEF] transition-colors truncate cursor-pointer"
-                  >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full shrink-0"
-                      style={{ backgroundColor: ev.calendarColor }}
-                    />
-                    {!ev.isAllDay && (
-                      <span className="text-[11px] text-[#71717A] tabular shrink-0">
-                        {formatTime(ev.startAt, ctx.settings.use24Hour)}
-                      </span>
-                    )}
-                    <span className="text-[#09090B] font-medium truncate">
-                      {ev.title}
-                    </span>
-                  </button>
-                ))}
-                {dayEvents.length > 3 && (
-                  <div className="text-[11px] text-[#71717A] px-1.5 tabular">
-                    +{dayEvents.length - 3} lainnya
-                  </div>
-                )}
-              </div>
+      <div className="overflow-x-auto">
+        <div className="min-w-[820px]">
+          {/* X-Axis Header: Week | Mon .. Sun */}
+          <div className="grid grid-cols-[104px_1fr] border-b border-[#E6E6E6] bg-white">
+            <div className="border-r border-[#E6E6E6] px-4 py-3 font-mono text-[11px] text-[#666666]">
+              Week
             </div>
-          );
-        })}
+            <div className="grid grid-cols-7">
+              {DAY_NAMES_SHORT.map((dayName) => (
+                <div
+                  key={dayName}
+                  className="border-r border-[#F2F2F2] last:border-r-0 px-3.5 py-3 font-mono text-[11px] text-[#666666]"
+                >
+                  {dayName}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Y-Axis Week Rows with Continuous Colored Horizontal Bars */}
+          {matrix.weeks.map((week) => {
+            const weekSpans: Array<{
+              item: EntryOccurrence;
+              start: number;
+              end: number;
+            }> = [];
+
+            for (const entry of entries) {
+              if (entry.endDate < week.weekStartKey || entry.date > week.weekEndKey) {
+                continue;
+              }
+              const clampedStart =
+                entry.date < week.weekStartKey ? week.weekStartKey : entry.date;
+              const clampedEnd =
+                entry.endDate > week.weekEndKey ? week.weekEndKey : entry.endDate;
+              const startCol = Math.max(0, diffDaysKeys(week.weekStartKey, clampedStart));
+              const endCol = Math.min(7, diffDaysKeys(week.weekStartKey, clampedEnd) + 1);
+              if (endCol > startCol) {
+                weekSpans.push({ item: entry, start: startCol, end: endCol });
+              }
+            }
+
+            const { placed, laneCount } = packHorizontalSpans(weekSpans);
+            const trackHeight = Math.max(92, laneCount * LANE_HEIGHT_PX + 20);
+
+            return (
+              <div
+                key={week.weekStartKey}
+                className="grid grid-cols-[104px_1fr] border-b border-[#E6E6E6] last:border-b-0"
+              >
+                {/* Y-Axis Week Anchor */}
+                <Link
+                  to={`/week?date=${week.weekStartKey}`}
+                  className="border-r border-[#E6E6E6] px-4 py-3.5 flex flex-col justify-between hover:bg-[#F7F7F7] transition-colors group"
+                  title={`Zoom into week ${week.rangeShort}`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`font-mono text-sm font-medium tabular ${
+                          week.isCurrentWeek ? "text-[#F24E1E]" : "text-black"
+                        }`}
+                      >
+                        W{week.weekIndex}
+                      </span>
+                      <ArrowUpRight
+                        className="w-3.5 h-3.5 text-[#BDBDBD] group-hover:text-black transition-colors"
+                        strokeWidth={1.75}
+                      />
+                    </div>
+                    <div className="mt-1 font-mono text-[10px] text-[#666666] tabular">
+                      {week.rangeShort}
+                    </div>
+                  </div>
+                  <div className="font-mono text-[10px] text-[#BDBDBD] tabular">
+                    ISO {pad2(week.isoWeek)}
+                  </div>
+                </Link>
+
+                {/* X-Axis 7-Day Timeline Track */}
+                <div className="relative flex flex-col">
+                  {/* Top Date Strip */}
+                  <div className="grid grid-cols-7 relative z-10">
+                    {week.days.map((day) => (
+                      <button
+                        key={day.dateKey}
+                        type="button"
+                        onClick={() => openCreateFrame(day.dateKey, null)}
+                        className="border-r border-[#F3F3F3] last:border-r-0 px-3 pt-2.5 pb-1.5 flex items-center justify-between text-left hover:bg-[#FAFAFA] transition-colors cursor-pointer"
+                      >
+                        <span
+                          className={`text-xs tabular ${
+                            day.isToday
+                              ? "font-semibold text-[#F24E1E]"
+                              : day.inMonth
+                                ? "font-medium text-black"
+                                : "font-light text-[#CCCCCC]"
+                          }`}
+                        >
+                          {day.dayNumber === 1 || !day.inMonth
+                            ? `${day.monthShort} ${day.dayNumber}`
+                            : pad2(day.dayNumber)}
+                        </span>
+                        {day.isToday && (
+                          <span
+                            className="w-1.5 h-1.5 rounded-full bg-[#F24E1E]"
+                            aria-label="Today"
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Bar Timeline Canvas */}
+                  <div
+                    className="relative flex-1"
+                    style={{ minHeight: `${trackHeight}px` }}
+                  >
+                    {/* Faint Vertical Day Column Grid & Click Targets */}
+                    <div className="absolute inset-0 grid grid-cols-7">
+                      {week.days.map((day) => (
+                        <button
+                          key={day.dateKey}
+                          type="button"
+                          onClick={() => openCreateFrame(day.dateKey, null)}
+                          className={`h-full border-r border-[#F3F3F3] last:border-r-0 hover:bg-[#FAFAFA] transition-colors cursor-pointer ${
+                            !day.inMonth ? "bg-[#FCFCFC]" : "bg-transparent"
+                          }`}
+                          aria-label={`Add entry on ${day.dateKey}`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Solid Colored Horizontal Bars with Text Inside */}
+                    {placed.map(({ item: entry, start, end, lane }) => {
+                      const leftPct = (start / 7) * 100;
+                      const widthPct = ((end - start) / 7) * 100;
+
+                      return (
+                        <div
+                          key={entry.occurrenceId}
+                          style={{
+                            left: `calc(${leftPct}% + 5px)`,
+                            width: `calc(${widthPct}% - 10px)`,
+                            top: `${6 + lane * LANE_HEIGHT_PX}px`,
+                            backgroundColor: entry.isDone ? "#EFEFF1" : entry.color,
+                          }}
+                          className="absolute z-10 h-[24px] px-2 rounded-md flex items-center gap-1.5 transition-opacity hover:opacity-90"
+                        >
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleEntryDone(entry);
+                            }}
+                            className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                              entry.isDone
+                                ? "bg-[#BDBDBD] border-[#BDBDBD] text-white"
+                                : "border-white/65 hover:border-white"
+                            }`}
+                            aria-label={entry.isDone ? "Mark active" : "Mark done"}
+                          >
+                            {entry.isDone && (
+                              <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditFrame(entry);
+                            }}
+                            className="flex-1 min-w-0 text-left flex items-baseline gap-1 cursor-pointer"
+                            title={entry.title}
+                          >
+                            {entry.startMinutes !== null && (
+                              <span
+                                className={`font-mono text-[10px] shrink-0 tabular ${
+                                  entry.isDone ? "text-[#999999]" : "text-white/80"
+                                }`}
+                              >
+                                {formatMinutes(entry.startMinutes)}
+                              </span>
+                            )}
+                            <span
+                              className={`text-[11px] leading-none truncate ${
+                                entry.isDone
+                                  ? "text-[#8E8E93] line-through font-normal"
+                                  : "text-white font-medium"
+                              }`}
+                            >
+                              {entry.title}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

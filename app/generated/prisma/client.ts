@@ -28,8 +28,8 @@ export * from "./enums.js"
  * const prisma = new PrismaClient({
  *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
  * })
- * // Fetch zero or more OwnerSettings
- * const ownerSettings = await prisma.ownerSettings.findMany()
+ * // Fetch zero or more Users
+ * const users = await prisma.user.findMany()
  * ```
  * 
  * Read more in our [docs](https://pris.ly/d/client).
@@ -39,37 +39,17 @@ export type PrismaClient<LogOpts extends Prisma.LogLevel = never, OmitOpts exten
 export { Prisma }
 
 /**
- * Model OwnerSettings
+ * Model User
  * 
  */
-export type OwnerSettings = Prisma.OwnerSettingsModel
+export type User = Prisma.UserModel
 /**
  * Model Session
  * 
  */
 export type Session = Prisma.SessionModel
 /**
- * Model Calendar
+ * Model Entry
  * 
  */
-export type Calendar = Prisma.CalendarModel
-/**
- * Model Event
- * 
- */
-export type Event = Prisma.EventModel
-/**
- * Model EventException
- * 
- */
-export type EventException = Prisma.EventExceptionModel
-/**
- * Model Reminder
- * 
- */
-export type Reminder = Prisma.ReminderModel
-/**
- * Model Task
- * 
- */
-export type Task = Prisma.TaskModel
+export type Entry = Prisma.EntryModel
