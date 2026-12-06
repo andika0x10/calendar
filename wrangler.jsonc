@@ -6,18 +6,20 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "calendar",
 	"compatibility_date": "2026-12-01",
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
 	"main": "./workers/app.ts",
 	"vars": {
 		"APP_NAME": "Chrono",
 		"APP_TIMEZONE": "Asia/Jakarta",
-		"RESEND_FROM_EMAIL": "Calendar <onboarding@resend.dev>"
+		"RESEND_FROM_EMAIL": "Calendar <noreply@calendar.hengker.tech>"
 	},
 	"d1_databases": [
 		{
 			"binding": "DB",
 			"database_name": "personal-calendar-db",
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "343b341c-c4f3-463d-8a92-a8e28d4dd436",
 			"migrations_dir": "prisma/migrations"
 		}
 	],
@@ -32,7 +34,9 @@
 	"migrations": [
 		{
 			"tag": "v1",
-			"new_sqlite_classes": ["UserCalendarDO"]
+			"new_sqlite_classes": [
+				"UserCalendarDO"
+			]
 		}
 	],
 	"triggers": {
