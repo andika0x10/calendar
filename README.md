@@ -1,79 +1,57 @@
-# Welcome to React Router!
+# Personal Calendar
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Kalender pribadi bergaya **Pure White Canvas & Architectural Typography** (`Schibsted Grotesk` + `Plus Jakarta Sans`) yang berjalan penuh di Cloudflare Edge.
 
-## Features
+## Stack Teknologi
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+- **Frontend & SSR**: React Router Framework Mode + Tailwind CSS v4
+- **Database**: Cloudflare D1 + Prisma ORM (`@prisma/adapter-d1`)
+- **Real-Time Sync & Precision Alarms**: Cloudflare Durable Objects (`UserCalendarDO` — SQLite storage + WebSocket Hibernation + Alarms API)
+- **Background Jobs**: Cloudflare Cron Triggers (evaluasi `RRULE` per jam & ringkasan pagi harian 05:00 WIB)
+- **Email Reminder (Gratis)**: Resend Free Tier REST API
 
-## Getting Started
+## Menjalankan Secara Lokal
 
-### Installation
+1. Salin `.dev.vars.example` menjadi `.dev.vars` lalu isi `OWNER_EMAIL` dan `RESEND_API_KEY` (opsional untuk uji coba email; biarkan `OWNER_PASSWORD=""` jika ingin akses lokal tanpa login):
+   ```powershell
+   Copy-Item .dev.vars.example .dev.vars
+   ```
+2. Generate Prisma Client dan terapkan migrasi D1 lokal:
+   ```powershell
+   npx prisma generate
+   npx wrangler d1 migrations apply personal-calendar-db --local
+   ```
+3. Jalankan dev server:
+   ```powershell
+   npm run dev
+   ```
 
-Install the dependencies:
+## Deploy ke Cloudflare Workers (Produksi)
 
-```bash
-npm install
-```
+1. Buat database Cloudflare D1 dan salin `database_id` ke `wrangler.jsonc`:
+   ```powershell
+   npx wrangler d1 create personal-calendar-db
+   ```
+2. Terapkan migrasi SQL ke D1 remote:
+   ```powershell
+   npx wrangler d1 migrations apply personal-calendar-db --remote
+   ```
+3. Setel secrets produksi:
+   ```powershell
+   npx wrangler secret put OWNER_PASSWORD
+   npx wrangler secret put OWNER_EMAIL
+   npx wrangler secret put RESEND_API_KEY
+   ```
+4. Build & deploy:
+   ```powershell
+   npm run deploy
+   ```
 
-### Development
+## Pintasan Keyboard
 
-Start the development server with HMR:
-
-```bash
-npm run dev
-```
-
-Your application will be available at `http://localhost:5173`.
-
-## Previewing the Production Build
-
-Preview the production build locally:
-
-```bash
-npm run preview
-```
-
-## Building for Production
-
-Create a production build:
-
-```bash
-npm run build
-```
-
-## Deployment
-
-Deployment is done using the Wrangler CLI.
-
-To build and deploy directly to production:
-
-```sh
-npm run deploy
-```
-
-To deploy a preview URL:
-
-```sh
-npx wrangler versions upload
-```
-
-You can then promote a version to production after verification or roll it out progressively.
-
-```sh
-npx wrangler versions deploy
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.
+- `C` — Buat jadwal baru
+- `Cmd/Ctrl + K` atau `/` — Command Bar & Quick Add (*contoh:* `"Lari pagi besok 06:00 - 07:00"`)
+- `T` — Lompat ke Hari Ini
+- `D` / `W` / `M` / `A` / `Y` — Ganti tampilan (Hari, Minggu, Bulan, Agenda, Tahun)
+- `←` / `→` atau `K` / `J` — Periode sebelumnya / berikutnya
+- `[` — Buka/tutup panel samping

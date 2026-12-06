@@ -1,0 +1,7 @@
+# Local Cloudflare Worker secrets (copy to .dev.vars and fill in)
+# Leave OWNER_PASSWORD empty in local dev if you want passwordless local access,
+# or set a passphrase to enable Single-Owner login protection.
+OWNER_PASSWORD=""
+OWNER_EMAIL="you@example.com"
+SESSION_SECRET="replace-with-random-32-char-secret"
+RESEND_API_KEY="re_xxxxxxxxxxxxxxxxxxxxxxxxx"

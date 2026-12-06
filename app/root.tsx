@@ -19,20 +19,20 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@500;600;700;800&display=swap",
   },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="id" className="bg-white text-[#09090B]">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
       </head>
-      <body>
+      <body className="bg-white text-[#09090B] font-sans antialiased selection:bg-[#09090B] selection:text-white">
         {children}
         <ScrollRestoration />
         <Scripts />
@@ -46,15 +46,15 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  let message = "Terjadi kesalahan";
+  let details = "Halaman tidak dapat dimuat saat ini.";
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
+    message = error.status === 404 ? "404" : `Error ${error.status}`;
     details =
       error.status === 404
-        ? "The requested page could not be found."
+        ? "Halaman yang Anda cari tidak ditemukan."
         : error.statusText || details;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
@@ -62,14 +62,24 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
-      {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
-          <code>{stack}</code>
-        </pre>
-      )}
+    <main className="min-h-screen bg-white flex items-center justify-center px-8">
+      <div className="max-w-lg w-full">
+        <h1 className="font-display text-5xl font-semibold tracking-tight text-[#09090B]">
+          {message}
+        </h1>
+        <p className="mt-4 text-base text-[#52525B]">{details}</p>
+        <a
+          href="/week"
+          className="inline-block mt-8 text-sm font-medium text-[#09090B] underline underline-offset-4 hover:text-[#52525B]"
+        >
+          Kembali ke kalender
+        </a>
+        {stack && (
+          <pre className="mt-8 p-4 bg-[#FAFAFA] border border-[#F1F1F4] text-xs text-[#52525B] overflow-x-auto">
+            <code>{stack}</code>
+          </pre>
+        )}
+      </div>
     </main>
   );
 }
